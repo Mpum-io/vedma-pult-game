@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Привет ведьма — 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #141022;
+      color: #fff;
+    }
+
+    #menu2d {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      background:
+        radial-gradient(circle at 25% 20%, #4b237a 0%, transparent 45%),
+        radial-gradient(circle at 80% 75%, #1e4b6e 0%, transparent 45%),
+        linear-gradient(160deg, #120c21 0%, #1d1536 55%, #0e1326 100%);
+      padding: 24px;
+      text-align: center;
+    }
+
+    #menu2d h1 {
+      font-size: clamp(2.2rem, 7vw, 4rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-shadow: 0 6px 28px rgba(186, 118, 255, 0.55);
+    }
+
+    #playBtn {
+      padding: 16px 46px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #160d29;
+      background: linear-gradient(135deg, #f9d46b 0%, #f39c4f 100%);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(243, 156, 79, 0.45);
+      transition: transform 0.15s ease;
+    }
+
+    #playBtn:active { transform: scale(0.95); }
+
+    #scene3d {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px 24px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      pointer-events: auto;
+      background: rgba(17, 13, 32, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    button.badge { cursor: pointer; }
+
+    .bottom-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cards {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .char-btn {
+      flex: 1 1 150px;
+      max-width: 220px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      background: rgba(20, 15, 38, 0.78);
+      color: #fff;
+      text-align: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .char-btn strong {
+      display: block;
+      font-size: 1rem;
+    }
+
+    .char-btn.active {
+      border-color: #f9d46b;
+      background: rgba(65, 42, 110, 0.92);
+      transform: translateY(-2px);
+    }
+
+    #confirmBtn {
+      pointer-events: auto;
+      padding: 13px 32px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #8be9fd 0%, #7c6cff 100%);
+      color: #100b21;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(124, 108, 255, 0.4);
+    }
+
+    #gameHud {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    .stats-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 8px 12px;
+    }
+
+    #joyBase {
+      pointer-events: auto;
+      position: relative;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      touch-action: none;
+    }
+
+    #joyKnob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 50px;
+      height: 50px;
+      margin-left: -25px;
+      margin-top: -25px;
+      border-radius: 50%;
+      background: rgba(249, 212, 107, 0.9);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .action-btns {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    #superBtn {
+      pointer-events: auto;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      background: rgba(54, 46, 78, 0.85);
+      color: #d6d0e8;
+      font-weight: 800;
+      font-size: 0.78rem;
+      text-align: center;
+      padding: 6px;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    #superBtn.ready {
+      border-color: #fff3b0;
+      background: radial-gradient(circle at 35% 30%, #ffe66d 0%, #f59f00 100%);
+      color: #191026;
+      box-shadow: 0 0 24px rgba(255, 230, 109, 0.78);
+    }
+
+    #superBtn:active { transform: scale(0.92); }
+
+    #attackBtn {
+      pointer-events: auto;
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.45);
+      background: radial-gradient(circle at 35% 30%, #ff8b6a 0%, #e03e52 100%);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 8px;
+      box-shadow: 0 10px 26px rgba(224, 62, 82, 0.45);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    #attackBtn:active { transform: scale(0.93); }
+
+    #cutsceneBanner {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cinema-bar {
+      width: 100%;
+      height: 11vh;
+      background: rgba(6, 4, 14, 0.92);
+    }
+
+    #cutsceneText {
+      font-size: clamp(1.3rem, 5vw, 2.2rem);
+      font-weight: 900;
+      color: #ffe66d;
+      text-shadow: 0 4px 22px rgba(255, 212, 59, 0.75);
+      margin-bottom: 14vh;
+      text-align: center;
+      padding: 0 16px;
+    }
+
+    #gameOverBox {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: rgba(12, 9, 24, 0.8);
+      backdrop-filter: blur(6px);
+      text-align: center;
+      padding: 20px;
+    }
+
+    #gameOverBox h2 {
+      font-size: 2rem;
+      color: #ff8b6a;
+    }
+
+    #restartBtn {
+      padding: 13px 30px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #f9d46b 0%, #f39c4f 100%);
+      color: #160d29;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="menu2d">
+    <h1>Привет ведьма</h1>
+    <button id="playBtn" type="button">Играть</button>
+  </div>
+
+  <canvas id="scene3d"></canvas>
+
+  <div id="hud">
+    <div class="top-bar">
+      <div class="badge" id="charTitle">Ведьма Татьяна</div>
+      <button class="badge" id="backBtn" type="button">В меню</button>
+    </div>
+
+    <div class="bottom-panel">
+      <div class="cards">
+        <button class="char-btn active" type="button" data-id="tatyana">
+          <strong>Ведьма Татьяна</strong>
+        </button>
+        <button class="char-btn" type="button" data-id="shorts">
+          <strong>Чудо в шортах</strong>
+        </button>
+        <button class="char-btn" type="button" data-id="god">
+          <strong>Бог вселенной</strong>
+        </button>
+      </div>
+      <button id="confirmBtn" type="button">Выбрать персонажа</button>
+    </div>
+  </div>
+
+  <div id="gameHud">
+    <div class="top-bar">
+      <div class="stats-group">
+        <div class="badge" id="hpBadge">HP: 100</div>
+        <div class="badge" id="killsBadge">Гоблины: 0</div>
+      </div>
+      <button class="badge" id="toSelectBtn" type="button">Персонажи</button>
+    </div>
+
+    <div class="controls-row">
+      <div id="joyBase"><div id="joyKnob"></div></div>
+      <div class="action-btns">
+        <button id="superBtn" type="button">Таро</button>
+        <button id="attackBtn" type="button">Шляпа</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cutsceneBanner">
+    <div class="cinema-bar"></div>
+    <div id="cutsceneText">АУРА ВСЕЛЕННОЙ</div>
+    <div class="cinema-bar"></div>
+  </div>
+
+  <div id="gameOverBox">
+    <h2>Гоблины победили</h2>
+    <div id="finalScore" class="badge">Гоблины: 0</div>
+    <button id="restartBtn" type="button">Играть снова</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("scene3d");
+    const gl = canvas.getContext("webgl", { antialias: true });
+
+    const menu2d = document.getElementById("menu2d");
+    const playBtn = document.getElementById("playBtn");
+    const backBtn = document.getElementById("backBtn");
+    const hud = document.getElementById("hud");
+    const charTitle = document.getElementById("charTitle");
+    const confirmBtn = document.getElementById("confirmBtn");
+    const charButtons = Array.from(document.querySelectorAll(".char-btn"));
+
+    const gameHud = document.getElementById("gameHud");
+    const hpBadge = document.getElementById("hpBadge");
+    const killsBadge = document.getElementById("killsBadge");
+    const toSelectBtn = document.getElementById("toSelectBtn");
+    const superBtn = document.getElementById("superBtn");
+const attackBtn = document.getElementById("attackBtn");
+const joyBase = document.getElementById("joyBase");
+const joyKnob = document.getElementById("joyKnob");
+const cutsceneBanner = document.getElementById("cutsceneBanner");
+const cutsceneText = document.getElementById("cutsceneText");
+const gameOverBox = document.getElementById("gameOverBox");
+const finalScore = document.getElementById("finalScore");
+const restartBtn = document.getElementById("restartBtn");
+const CHARACTERS = {
+tatyana: { name: "Ведьма Татьяна", attackLabel: "Шляпа", superLabel: "Таро" },
+shorts: { name: "Чудо в шортах", attackLabel: "Шорты", superLabel: "ТВ-луч" },
+god: { name: "Бог вселенной", attackLabel: "Чёрная дыра", superLabel: "Аура" }
+};
+const ARENA_HALF = 11.5;
+let mode = "menu";
+let selectedId = "tatyana";
+let yaw = 0.25;
+let dragging = false;
+let lastX = 0;
+let playerX = 0;
+let playerZ = 0;
+let playerY = 0;
+let playerYaw = 0;
+let playerHp = 100;
+let playerWalkPhase = 0;
+let playerMoving = 0;
+let attackAnim = 0;
+let kills = 0;
+let attackCooldown = 0;
+let spawnTimer = 0.8;
+let hurtFlash = 0;
+let superCharge = 100;
+let tarotBurstLeft = 0;
+let tarotBurstTimer = 0;
+let godCutsceneTimer = 0;
+let godBlasted = false;
+let shockwaveTimer = 0;
+let goblins = new Array();
+let projectiles = new Array();
+let blackHoles = new Array();
+let tvTowers = new Array();
+let joyPointerId = null;
+let joyX = 0;
+let joyY = 0;
+const keys = {};
+function resize() {
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = Math.floor(window.innerWidth * dpr);
+canvas.height = Math.floor(window.innerHeight * dpr);
+if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener("resize", resize);
+resize();
+function updateSuperButton() {
+const label = CHARACTERS[selectedId].superLabel;
+if (superCharge >= 100) {
+superBtn.classList.add("ready");
+superBtn.textContent = label;
+} else {
+superBtn.classList.remove("ready");
+superBtn.textContent = Math.floor(superCharge) + "%";
+}
+}
+function addSuperCharge(amount) {
+superCharge = Math.min(100, superCharge + amount);
+updateSuperButton();
+}
+function pickPatrolPoint() {
+return {
+x: (Math.random() * 2 - 1) * (ARENA_HALF - 1.6),
+z: (Math.random() * 2 - 1) * (ARENA_HALF - 1.6)
+};
+}
+function spawnGoblin() {
+const side = Math.floor(Math.random() * 4);
+const spread = (Math.random() * 2 - 1) * (ARENA_HALF - 1);
+let x = 0;
+let z = 0;
+if (side === 0) { x = spread; z = -ARENA_HALF + 0.6; }
+else if (side === 1) { x = spread; z = ARENA_HALF - 0.6; }
+else if (side === 2) { x = -ARENA_HALF + 0.6; z = spread; }
+else { x = ARENA_HALF - 0.6; z = spread; }
+const wp = pickPatrolPoint();
+goblins.push({
+x: x,
+z: z,
+hp: 70,
+speed: 2.35 + Math.min(1.2, kills * 0.04),
+yaw: 0,
+hitCooldown: 0,
+walkPhase: Math.random() * 6.28,
+moving: 0,
+state: "patrol",
+stateTimer: 1.8 + Math.random() * 2.5,
+targetX: wp.x,
+targetZ: wp.z
+});
+}
+function startArena() {
+mode = "play";
+playerX = 0;
+playerZ = 0;
+playerY = 0;
+playerYaw = 0;
+playerHp = 100;
+playerWalkPhase = 0;
+playerMoving = 0;
+attackAnim = 0;
+kills = 0;
+attackCooldown = 0;
+spawnTimer = 0.9;
+hurtFlash = 0;
+superCharge = 100;
+tarotBurstLeft = 0;
+tarotBurstTimer = 0;
+godCutsceneTimer = 0;
+godBlasted = false;
+shockwaveTimer = 0;
+goblins = new Array();
+projectiles = new Array();
+blackHoles = new Array();
+tvTowers = new Array();
+joyX = 0;
+joyY = 0;
+joyKnob.style.transform = "translate(0px, 0px)";
+hpBadge.textContent = "HP: 100";
+killsBadge.textContent = "Гоблины: 0";
+attackBtn.textContent = CHARACTERS[selectedId].attackLabel;
+updateSuperButton();
+menu2d.style.display = "none";
+hud.style.display = "none";
+cutsceneBanner.style.display = "none";
+gameOverBox.style.display = "none";
+gameHud.style.display = "flex";
+spawnGoblin();
+spawnGoblin();
+spawnGoblin();
+spawnGoblin();
+}
+playBtn.addEventListener("click", function () {
+mode = "select";
+menu2d.style.display = "none";
+gameHud.style.display = "none";
+cutsceneBanner.style.display = "none";
+gameOverBox.style.display = "none";
+hud.style.display = "flex";
+});
+backBtn.addEventListener("click", function () {
+mode = "menu";
+hud.style.display = "none";
+gameHud.style.display = "none";
+cutsceneBanner.style.display = "none";
+gameOverBox.style.display = "none";
+menu2d.style.display = "flex";
+});
+toSelectBtn.addEventListener("click", function () {
+mode = "select";
+gameHud.style.display = "none";
+cutsceneBanner.style.display = "none";
+gameOverBox.style.display = "none";
+hud.style.display = "flex";
+});
+charButtons.forEach(function (btn) {
+btn.addEventListener("click", function () {
+selectedId = btn.dataset.id;
+charButtons.forEach(function (b) {
+b.classList.toggle("active", b === btn);
+});
+charTitle.textContent = CHARACTERS[selectedId].name;
+});
+});
+confirmBtn.addEventListener("click", startArena);
+restartBtn.addEventListener("click", startArena);
+function updateJoystick(clientX, clientY) {
+const rect = joyBase.getBoundingClientRect();
+const cx = rect.left + rect.width / 2;
+const cy = rect.top + rect.height / 2;
+const maxR = 36;
+let dx = clientX - cx;
+let dy = clientY - cy;
+const dist = Math.hypot(dx, dy);
+if (dist > maxR) {
+dx = (dx / dist) * maxR;
+dy = (dy / dist) * maxR;
+}
+joyX = dx / maxR;
+joyY = dy / maxR;
+joyKnob.style.transform = "translate(" + dx + "px, " + dy + "px)";
+}
+canvas.addEventListener("pointerdown", function (e) {
+if (mode !== "select") return;
+dragging = true;
+lastX = e.clientX;
+});
+window.addEventListener("pointermove", function (e) {
+if (dragging && mode === "select") {
+yaw += (e.clientX - lastX) * 0.01;
+lastX = e.clientX;
+}
+if (joyPointerId === e.pointerId) {
+updateJoystick(e.clientX, e.clientY);
+}
+});
+window.addEventListener("pointerup", function (e) {
+dragging = false;
+if (joyPointerId === e.pointerId) {
+joyPointerId = null;
+joyX = 0;
+joyY = 0;
+joyKnob.style.transform = "translate(0px, 0px)";
+}
+});
+window.addEventListener("pointercancel", function (e) {
+if (joyPointerId === e.pointerId) {
+joyPointerId = null;
+joyX = 0;
+joyY = 0;
+joyKnob.style.transform = "translate(0px, 0px)";
+}
+});
+joyBase.addEventListener("pointerdown", function (e) {
+e.preventDefault();
+joyPointerId = e.pointerId;
+updateJoystick(e.clientX, e.clientY);
+});
+function findNearestGoblin(maxDist) {
+let best = null;
+let bestD = maxDist;
+for (let i = 0; i < goblins.length; i++) {
+const g = goblins[i];
+const d = Math.hypot(g.x - playerX, g.z - playerZ);
+if (d < bestD) {
+bestD = d;
+best = g;
+}
+}
+return best;
+}
+        function launchTarotCard() {
+      const target = findNearestGoblin(16);
+      let dirX = Math.sin(playerYaw);
+      let dirZ = Math.cos(playerYaw);
+      if (target) {
+        const dx = target.x - playerX;
+        const dz = target.z - playerZ;
+        const len = Math.hypot(dx, dz) || 1;
+        dirX = dx / len;
+        dirZ = dz / len;
+        playerYaw = Math.atan2(dirX, dirZ);
+      }
+      const spread = (Math.random() - 0.5) * 0.16;
+      const cs = Math.cos(spread);
+      const sn = Math.sin(spread);
+      const vx = (dirX * cs - dirZ * sn) * 14.2;
+      const vz = (dirX * sn + dirZ * cs) * 14.2;
+      attackAnim = 1.0;
+      projectiles.push({
+        kind: "tarot",
+        x: playerX + dirX * 0.5,
+        z: playerZ + dirZ * 0.5,
+        vx: vx,
+        vz: vz,
+        life: 1.25,
+        spin: Math.atan2(vx, vz),
+        damage: 28,
+        radius: 0.55
+      });
+    }
+
+    function triggerSuper() {
+      if (mode !== "play" || superCharge < 100 || godCutsceneTimer > 0) return;
+      superCharge = 0;
+      updateSuperButton();
+
+      if (selectedId === "tatyana") {
+        tarotBurstLeft = 14;
+        tarotBurstTimer = 0;
+      } else if (selectedId === "shorts") {
+        const dirX = Math.sin(playerYaw);
+        const dirZ = Math.cos(playerYaw);
+        const tx = Math.max(-ARENA_HALF + 1.2, Math.min(ARENA_HALF - 1.2, playerX + dirX * 2.3));
+        const tz = Math.max(-ARENA_HALF + 1.2, Math.min(ARENA_HALF - 1.2, playerZ + dirZ * 2.3));
+        attackAnim = 1.0;
+        tvTowers.push({
+          x: tx,
+          z: tz,
+          yaw: playerYaw,
+          life: 5.5,
+          radius: 5.2,
+          dps: 52,
+          pulse: 0
+        });
+      } else {
+        godCutsceneTimer = 2.6;
+        godBlasted = false;
+        cutsceneText.textContent = "АУРА ВСЕЛЕННОЙ";
+        cutsceneBanner.style.display = "flex";
+        gameHud.style.display = "none";
+      }
+    }
+
+    function triggerAttack() {
+      if (mode !== "play" || attackCooldown > 0 || godCutsceneTimer > 0) return;
+
+      const target = findNearestGoblin(14);
+      let dirX = Math.sin(playerYaw);
+      let dirZ = Math.cos(playerYaw);
+      if (target) {
+        const dx = target.x - playerX;
+        const dz = target.z - playerZ;
+        const len = Math.hypot(dx, dz) || 1;
+        dirX = dx / len;
+        dirZ = dz / len;
+        playerYaw = Math.atan2(dirX, dirZ);
+      }
+
+      attackAnim = 1.0;
+
+      if (selectedId === "tatyana") {
+        attackCooldown = 0.42;
+        projectiles.push({
+          kind: "hat",
+          x: playerX + dirX * 0.55,
+          z: playerZ + dirZ * 0.55,
+          vx: dirX * 7.6,
+          vz: dirZ * 7.6,
+          life: 1.85,
+          spin: 0,
+          damage: 36,
+          radius: 0.72
+        });
+      } else if (selectedId === "shorts") {
+        attackCooldown = 0.40;
+        projectiles.push({
+          kind: "shorts",
+          x: playerX + dirX * 0.55,
+          z: playerZ + dirZ * 0.55,
+          vx: dirX * 7.2,
+          vz: dirZ * 7.2,
+          life: 1.8,
+          spin: 0,
+          damage: 40,
+          radius: 0.74
+        });
+      } else {
+        attackCooldown = 0.75;
+        const bx = target ? target.x : Math.max(-ARENA_HALF + 1, Math.min(ARENA_HALF - 1, playerX + dirX * 4.2));
+        const bz = target ? target.z : Math.max(-ARENA_HALF + 1, Math.min(ARENA_HALF - 1, playerZ + dirZ * 4.2));
+        blackHoles.push({
+          x: bx,
+          z: bz,
+          life: 2.8,
+          radius: 3.1,
+          dps: 46,
+          spin: 0
+        });
+      }
+    }
+
+    attackBtn.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      triggerAttack();
+    });
+
+    superBtn.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      triggerSuper();
+    });
+
+    window.addEventListener("keydown", function (e) {
+      keys[e.code] = true;
+      if (e.code === "Space" && mode === "play") {
+        e.preventDefault();
+        triggerAttack();
+      }
+      if (e.code === "KeyE" && mode === "play") {
+        e.preventDefault();
+        triggerSuper();
+      }
+    });
+
+    window.addEventListener("keyup", function (e) {
+      keys[e.code] = false;
+    });
+    const vsSource = new Array(
+      "attribute vec3 aPos;",
+      "attribute vec3 aNorm;",
+      "uniform mat4 uProj;",
+      "uniform mat4 uView;",
+      "uniform mat4 uModel;",
+      "varying vec3 vNorm;",
+      "void main() {",
+      "  vNorm = normalize(mat3(uModel) * aNorm);",
+      "  gl_Position = uProj * uView * uModel * vec4(aPos, 1.0);",
+      "}"
+    ).join("\n");
+
+    const fsSource = new Array(
+      "precision mediump float;",
+      "uniform vec3 uColor;",
+      "uniform vec3 uLightDir;",
+      "varying vec3 vNorm;",
+      "void main() {",
+      "  vec3 n = normalize(vNorm);",
+      "  float diff = max(dot(n, normalize(uLightDir)), 0.0);",
+      "  float rim = pow(1.0 - max(n.z, 0.0), 2.5) * 0.22;",
+      "  vec3 col = uColor * (0.44 + diff * 0.66) + vec3(rim * 0.5, rim * 0.45, rim * 0.85);",
+      "  gl_FragColor = vec4(col, 1.0);",
+      "}"
+    ).join("\n");
+
+    let prog = null;
+    let aPos = 0;
+    let aNorm = 0;
+    let uProj = null;
+    let uView = null;
+    let uModel = null;
+    let uColor = null;
+    let uLightDir = null;
+    let sphereMesh = null;
+    let cylMesh = null;
+    let coneMesh = null;
+    let boxMesh = null;
+
+    function createMesh(positions, normals, indices) {
+      const posBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
+
+      const normBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, normBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(normals), gl.STATIC_DRAW);
+
+      const idxBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+
+      return { posBuf: posBuf, normBuf: normBuf, idxBuf: idxBuf, count: indices.length };
+    }
+
+    function makeSphere(lat, lon) {
+      const p = new Array();
+      const n = new Array();
+      const idx = new Array();
+      for (let y = 0; y <= lat; y++) {
+        const theta = (y / lat) * Math.PI;
+        for (let x = 0; x <= lon; x++) {
+          const phi = (x / lon) * Math.PI * 2;
+          const sx = Math.sin(theta) * Math.cos(phi);
+          const sy = Math.cos(theta);
+          const sz = Math.sin(theta) * Math.sin(phi);
+          p.push(sx * 0.5, sy * 0.5, sz * 0.5);
+          n.push(sx, sy, sz);
+        }
+      }
+      for (let y = 0; y < lat; y++) {
+        for (let x = 0; x < lon; x++) {
+          const a = y * (lon + 1) + x;
+          const b = a + lon + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+      return createMesh(p, n, idx);
+    }
+
+    function makeCone(rBottom, rTop, seg) {
+      const p = new Array();
+      const n = new Array();
+      const idx = new Array();
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * Math.PI * 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        p.push(ca * rBottom, -0.5, sa * rBottom);
+        n.push(ca, 0.35, sa);
+        p.push(ca * rTop, 0.5, sa * rTop);
+        n.push(ca, 0.35, sa);
+      }
+      for (let i = 0; i < seg; i++) {
+        const k = i * 2;
+        idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+      const botCenter = p.length / 3;
+      p.push(0, -0.5, 0);
+      n.push(0, -1, 0);
+      for (let i = 0; i < seg; i++) {
+        idx.push(botCenter, i * 2, (i + 1) * 2);
+      }
+      const topCenter = p.length / 3;
+      p.push(0, 0.5, 0);
+      n.push(0, 1, 0);
+      for (let i = 0; i < seg; i++) {
+        idx.push(topCenter, (i + 1) * 2 + 1, i * 2 + 1);
+      }
+      return createMesh(p, n, idx);
+    }
+    function makeBox() {
+      const p = new Array(
+        -0.5, -0.5,  0.5,  0.5, -0.5,  0.5,  0.5,  0.5,  0.5, -0.5,  0.5,  0.5,
+         0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5,  0.5, -0.5,  0.5,  0.5, -0.5,
+        -0.5,  0.5,  0.5,  0.5,  0.5,  0.5,  0.5,  0.5, -0.5, -0.5,  0.5, -0.5,
+        -0.5, -0.5, -0.5,  0.5, -0.5, -0.5,  0.5, -0.5,  0.5, -0.5, -0.5,  0.5,
+         0.5, -0.5,  0.5,  0.5, -0.5, -0.5,  0.5,  0.5, -0.5,  0.5,  0.5,  0.5,
+        -0.5, -0.5, -0.5, -0.5, -0.5,  0.5, -0.5,  0.5,  0.5, -0.5,  0.5, -0.5
+      );
+      const n = new Array(
+         0,  0,  1,  0,  0,  1,  0,  0,  1,  0,  0,  1,
+         0,  0, -1,  0,  0, -1,  0,  0, -1,  0,  0, -1,
+         0,  1,  0,  0,  1,  0,  0,  1,  0,  0,  1,  0,
+         0, -1,  0,  0, -1,  0,  0, -1,  0,  0, -1,  0,
+         1,  0,  0,  1,  0,  0,  1,  0,  0,  1,  0,  0,
+        -1,  0,  0, -1,  0,  0, -1,  0,  0, -1,  0,  0
+      );
+      const idx = new Array();
+      for (let f = 0; f < 6; f++) {
+        const k = f * 4;
+        idx.push(k, k + 1, k + 2, k, k + 2, k + 3);
+      }
+      return createMesh(p, n, idx);
+    }
+
+    if (gl) {
+      const vs = gl.createShader(gl.VERTEX_SHADER);
+      gl.shaderSource(vs, vsSource);
+      gl.compileShader(vs);
+
+      const fs = gl.createShader(gl.FRAGMENT_SHADER);
+      gl.shaderSource(fs, fsSource);
+      gl.compileShader(fs);
+
+      prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      aPos = gl.getAttribLocation(prog, "aPos");
+      aNorm = gl.getAttribLocation(prog, "aNorm");
+      uProj = gl.getUniformLocation(prog, "uProj");
+      uView = gl.getUniformLocation(prog, "uView");
+      uModel = gl.getUniformLocation(prog, "uModel");
+      uColor = gl.getUniformLocation(prog, "uColor");
+      uLightDir = gl.getUniformLocation(prog, "uLightDir");
+
+      sphereMesh = makeSphere(12, 16);
+      cylMesh = makeCone(0.5, 0.5, 18);
+      coneMesh = makeCone(0.5, 0.02, 18);
+      boxMesh = makeBox();
+    }
+
+    function perspective(fov, aspect, near, far) {
+      const f = 1 / Math.tan(fov / 2);
+      const nf = 1 / (near - far);
+      return new Array(
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,
+        0, 0, 2 * far * near * nf, 0
+      );
+    }
+
+    function lookAt(ex, ey, ez, tx, ty, tz) {
+      let zx = ex - tx;
+      let zy = ey - ty;
+      let zz = ez - tz;
+      let len = Math.hypot(zx, zy, zz) || 1;
+      zx /= len;
+      zy /= len;
+      zz /= len;
+      let xx = zz;
+      let xy = 0;
+      let xz = -zx;
+      len = Math.hypot(xx, xy, xz) || 1;
+      xx /= len;
+      xz /= len;
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+      return new Array(
+        xx, yx, zx, 0,
+        xy, yy, zy, 0,
+        xz, yz, zz, 0,
+        -(xx * ex + xy * ey + xz * ez),
+        -(yx * ex + yy * ey + yz * ez),
+        -(zx * ex + zy * ey + zz * ez),
+        1
+      );
+    }
+
+    function drawPart(mesh, tx, ty, tz, sx, sy, sz, r, g, b, rotY, ox, oz) {
+      const baseX = ox || 0;
+      const baseZ = oz || 0;
+      const c = Math.cos(rotY);
+      const s = Math.sin(rotY);
+      const rx = baseX + tx * c + tz * s;
+      const rz = baseZ - tx * s + tz * c;
+      const mat = new Float32Array(new Array(
+        c * sx, 0, -s * sx, 0,
+        0, sy, 0, 0,
+        s * sz, 0, c * sz, 0,
+        rx, ty, rz, 1
+      ));
+      gl.uniformMatrix4fv(uModel, false, mat);
+      gl.uniform3f(uColor, r, g, b);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+      gl.enableVertexAttribArray(aNorm);
+      gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idxBuf);
+      gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+function drawTatyana(ry, bob, ox, oz, swing, atk) {
+      const legZ = swing * 0.14;
+      const legLiftL = Math.max(0, swing) * 0.06;
+      const legLiftR = Math.max(0, -swing) * 0.06;
+      const armZL = -swing * 0.13;
+      const armZR = swing * 0.13 + atk * 0.22;
+      const armYR = atk * 0.10;
+
+      drawPart(cylMesh, -0.11, 0.22 + legLiftL, legZ, 0.13, 0.44, 0.13, 0.12, 0.09, 0.14, ry, ox, oz);
+      drawPart(cylMesh, 0.11, 0.22 + legLiftR, -legZ, 0.13, 0.44, 0.13, 0.12, 0.09, 0.14, ry, ox, oz);
+      drawPart(coneMesh, 0, 0.74 + bob, 0, 0.78, 0.86, 0.72, 0.33, 0.14, 0.48, ry, ox, oz);
+      drawPart(cylMesh, 0, 1.06 + bob, 0, 0.36, 0.08, 0.34, 0.85, 0.65, 0.25, ry, ox, oz);
+      drawPart(cylMesh, 0, 1.28 + bob, 0, 0.36, 0.42, 0.26, 0.33, 0.14, 0.48, ry, ox, oz);
+      drawPart(cylMesh, -0.25, 1.26 + bob, armZL, 0.11, 0.44, 0.11, 0.33, 0.14, 0.48, ry, ox, oz);
+      drawPart(cylMesh, 0.25, 1.26 + bob + armYR, armZR, 0.11, 0.44, 0.11, 0.33, 0.14, 0.48, ry, ox, oz);
+      drawPart(sphereMesh, -0.25, 1.01 + bob, armZL * 1.3, 0.11, 0.11, 0.11, 0.95, 0.80, 0.70, ry, ox, oz);
+      drawPart(sphereMesh, 0.25, 1.01 + bob + armYR * 1.4, armZR * 1.35, 0.11, 0.11, 0.11, 0.95, 0.80, 0.70, ry, ox, oz);
+
+      drawPart(sphereMesh, 0, 1.66 + bob, 0, 0.36, 0.38, 0.34, 0.95, 0.80, 0.70, ry, ox, oz);
+      drawPart(sphereMesh, 0, 1.72 + bob, -0.05, 0.41, 0.36, 0.36, 0.04, 0.04, 0.05, ry, ox, oz);
+      drawPart(cylMesh, -0.17, 1.50 + bob, -0.06, 0.13, 0.48, 0.14, 0.04, 0.04, 0.05, ry, ox, oz);
+      drawPart(cylMesh, 0.17, 1.50 + bob, -0.06, 0.13, 0.48, 0.14, 0.04, 0.04, 0.05, ry, ox, oz);
+      drawPart(cylMesh, 0, 1.48 + bob, -0.15, 0.34, 0.54, 0.14, 0.04, 0.04, 0.05, ry, ox, oz);
+      drawPart(sphereMesh, -0.07, 1.67 + bob, 0.16, 0.04, 0.04, 0.03, 0.10, 0.22, 0.15, ry, ox, oz);
+      drawPart(sphereMesh, 0.07, 1.67 + bob, 0.16, 0.04, 0.04, 0.03, 0.10, 0.22, 0.15, ry, ox, oz);
+    }
+
+    function drawShortsGrandpa(ry, bob, ox, oz, swing, atk) {
+      const legZ = swing * 0.14;
+      const legLiftL = Math.max(0, swing) * 0.06;
+      const legLiftR = Math.max(0, -swing) * 0.06;
+      const armZL = -swing * 0.13;
+      const armZR = swing * 0.13 + atk * 0.22;
+      const armYR = atk * 0.10;
+
+      drawPart(cylMesh, -0.12, 0.05 + legLiftL, 0.03 + legZ, 0.14, 0.08, 0.22, 0.32, 0.21, 0.12, ry, ox, oz);
+      drawPart(cylMesh, 0.12, 0.05 + legLiftR, 0.03 - legZ, 0.14, 0.08, 0.22, 0.32, 0.21, 0.12, ry, ox, oz);
+      drawPart(cylMesh, -0.12, 0.28 + legLiftL, legZ, 0.12, 0.40, 0.12, 0.92, 0.76, 0.65, ry, ox, oz);
+      drawPart(cylMesh, 0.12, 0.28 + legLiftR, -legZ, 0.12, 0.40, 0.12, 0.92, 0.76, 0.65, ry, ox, oz);
+
+      drawPart(boxMesh, -0.115, 0.56 + bob, legZ * 0.4, 0.19, 0.20, 0.28, 0.05, 0.05, 0.06, ry, ox, oz);
+      drawPart(boxMesh, 0.115, 0.56 + bob, -legZ * 0.4, 0.19, 0.20, 0.28, 0.05, 0.05, 0.06, ry, ox, oz);
+      drawPart(boxMesh, 0, 0.76 + bob, 0, 0.44, 0.19, 0.30, 0.05, 0.05, 0.06, ry, ox, oz);
+
+      drawPart(cylMesh, 0, 1.13 + bob, 0, 0.48, 0.56, 0.36, 0.36, 0.62, 0.78, ry, ox, oz);
+      drawPart(cylMesh, -0.30, 1.14 + bob, armZL, 0.12, 0.42, 0.12, 0.92, 0.76, 0.65, ry, ox, oz);
+      drawPart(cylMesh, 0.30, 1.14 + bob + armYR, armZR, 0.12, 0.42, 0.12, 0.92, 0.76, 0.65, ry, ox, oz);
+
+      drawPart(sphereMesh, 0, 1.59 + bob, 0, 0.37, 0.39, 0.35, 0.92, 0.76, 0.65, ry, ox, oz);
+      drawPart(sphereMesh, 0, 1.70 + bob, -0.02, 0.38, 0.22, 0.36, 0.76, 0.77, 0.80, ry, ox, oz);
+      drawPart(sphereMesh, -0.07, 1.60 + bob, 0.16, 0.04, 0.04, 0.03, 0.12, 0.14, 0.20, ry, ox, oz);
+      drawPart(sphereMesh, 0.07, 1.60 + bob, 0.16, 0.04, 0.04, 0.03, 0.12, 0.14, 0.20, ry, ox, oz);
+    }
+
+    function drawUniverseGod(ry, bob, ox, oz, swing, atk) {
+      const legZ = swing * 0.13;
+      const legLiftL = Math.max(0, swing) * 0.05;
+      const legLiftR = Math.max(0, -swing) * 0.05;
+      const armZL = -swing * 0.12;
+      const armZR = swing * 0.12 + atk * 0.20;
+      const armYR = atk * 0.14;
+
+      drawPart(cylMesh, -0.10, 0.36 + legLiftL, legZ, 0.12, 0.64, 0.12, 0.10, 0.11, 0.18, ry, ox, oz);
+      drawPart(cylMesh, 0.10, 0.36 + legLiftR, -legZ, 0.12, 0.64, 0.12, 0.10, 0.11, 0.18, ry, ox, oz);
+      drawPart(cylMesh, 0, 0.98 + bob, 0, 0.36, 0.60, 0.25, 0.14, 0.16, 0.34, ry, ox, oz);
+      drawPart(sphereMesh, 0, 1.04 + bob, 0.13, 0.11, 0.11, 0.05, 0.96, 0.82, 0.34, ry, ox, oz);
+      drawPart(cylMesh, -0.24, 0.98 + bob, armZL, 0.10, 0.50, 0.10, 0.14, 0.16, 0.34, ry, ox, oz);
+      drawPart(cylMesh, 0.24, 0.98 + bob + armYR, armZR, 0.10, 0.50, 0.10, 0.14, 0.16, 0.34, ry, ox, oz);
+
+      drawPart(sphereMesh, 0, 1.47 + bob, 0, 0.34, 0.36, 0.32, 0.95, 0.81, 0.71, ry, ox, oz);
+      drawPart(sphereMesh, 0, 1.56 + bob, -0.02, 0.37, 0.26, 0.35, 0.15, 0.10, 0.08, ry, ox, oz);
+      drawPart(sphereMesh, 0.06, 1.60 + bob, 0.13, 0.20, 0.12, 0.12, 0.15, 0.10, 0.08, ry, ox, oz);
+      drawPart(sphereMesh, -0.07, 1.47 + bob, 0.15, 0.04, 0.04, 0.03, 0.10, 0.11, 0.16, ry, ox, oz);
+      drawPart(sphereMesh, 0.07, 1.47 + bob, 0.15, 0.04, 0.04, 0.03, 0.10, 0.11, 0.16, ry, ox, oz);
+    }
+
+    function drawTvTower(tv) {
+      const wave = (tv.pulse * 0.7) % 1;
+      const ringSize = 1.4 + wave * tv.radius * 1.85;
+      const flicker = Math.sin(tv.pulse * 22) > 0 ? 1 : 0;
+
+      drawPart(cylMesh, 0, 0.04, 0, ringSize, 0.03, ringSize, 0.22, 0.90, 0.96, 0, tv.x, tv.z);
+      drawPart(cylMesh, 0, 0.06, 0, 1.15, 0.04, 1.15, 0.12, 0.58, 0.72, 0, tv.x, tv.z);
+      drawPart(boxMesh, 0, 0.58, 0, 1.12, 0.82, 0.68, 0.24, 0.20, 0.28, tv.yaw, tv.x, tv.z);
+      drawPart(boxMesh, 0, 0.60, 0.35, 0.86, 0.58, 0.04, flicker ? 0.35 : 0.72, flicker ? 0.95 : 0.48, 0.98, tv.yaw, tv.x, tv.z);
+      drawPart(cylMesh, -0.22, 1.18, 0, 0.04, 0.46, 0.04, 0.78, 0.80, 0.86, tv.yaw, tv.x, tv.z);
+      drawPart(cylMesh, 0.22, 1.18, 0, 0.04, 0.46, 0.04, 0.78, 0.80, 0.86, tv.yaw, tv.x, tv.z);
+    }
+
+    function drawGoblin(g, time) {
+      const swing = Math.sin(g.walkPhase) * g.moving;
+      const bob = Math.abs(swing) * 0.065 + (1 - g.moving) * Math.sin(time * 2.5 + g.walkPhase) * 0.012;
+      const legZ = swing * 0.12;
+      const armZ = -swing * 0.12 + (g.state === "chase" ? 0.08 : 0);
+
+      drawPart(cylMesh, -0.10, 0.18 + Math.max(0, swing) * 0.04, legZ, 0.10, 0.34, 0.10, 0.24, 0.56, 0.20, g.yaw, g.x, g.z);
+      drawPart(cylMesh, 0.10, 0.18 + Math.max(0, -swing) * 0.04, -legZ, 0.10, 0.34, 0.10, 0.24, 0.56, 0.20, g.yaw, g.x, g.z);
+      drawPart(cylMesh, 0, 0.52 + bob, 0, 0.34, 0.42, 0.26, 0.42, 0.26, 0.14, g.yaw, g.x, g.z);
+      drawPart(cylMesh, -0.22, 0.54 + bob, armZ, 0.09, 0.32, 0.09, 0.24, 0.56, 0.20, g.yaw, g.x, g.z);
+      drawPart(cylMesh, 0.22, 0.54 + bob, -armZ, 0.09, 0.32, 0.09, 0.24, 0.56, 0.20, g.yaw, g.x, g.z);
+      drawPart(sphereMesh, 0, 0.92 + bob, 0, 0.36, 0.34, 0.34, 0.24, 0.56, 0.20, g.yaw, g.x, g.z);
+      drawPart(coneMesh, -0.22, 0.95 + bob, 0, 0.10, 0.22, 0.08, 0.24, 0.56, 0.20, g.yaw, g.x, g.z);
+      drawPart(coneMesh, 0.22, 0.95 + bob, 0, 0.10, 0.22, 0.08, 0.24, 0.56, 0.20, g.yaw, g.x, g.z);
+      drawPart(sphereMesh, -0.07, 0.94 + bob, 0.15, 0.05, 0.05, 0.04, g.state === "chase" ? 0.98 : 0.72, 0.16, 0.16, g.yaw, g.x, g.z);
+      drawPart(sphereMesh, 0.07, 0.94 + bob, 0.15, 0.05, 0.05, 0.04, g.state === "chase" ? 0.98 : 0.72, 0.16, 0.16, g.yaw, g.x, g.z);
+    }
+
+    function drawArena() {
+      const w = ARENA_HALF * 2 + 0.8;
+      drawPart(boxMesh, 0, -0.25, 0, ARENA_HALF * 2, 0.5, ARENA_HALF * 2, 0.23, 0.42, 0.30, 0, 0, 0);
+      drawPart(boxMesh, 0, -0.22, 0, ARENA_HALF * 1.4, 0.46, ARENA_HALF * 1.4, 0.30, 0.48, 0.34, 0, 0, 0);
+      drawPart(boxMesh, 0, 0.45, -ARENA_HALF - 0.35, w, 0.9, 0.7, 0.28, 0.23, 0.38, 0, 0, 0);
+      drawPart(boxMesh, 0, 0.45, ARENA_HALF + 0.35, w, 0.9, 0.7, 0.28, 0.23, 0.38, 0, 0, 0);
+      drawPart(boxMesh, -ARENA_HALF - 0.35, 0.45, 0, 0.7, 0.9, w, 0.28, 0.23, 0.38, 0, 0, 0);
+      drawPart(boxMesh, ARENA_HALF + 0.35, 0.45, 0, 0.7, 0.9, w, 0.28, 0.23, 0.38, 0, 0, 0);
+      drawPart(boxMesh, -4.5, 0.55, -3.5, 1.8, 1.1, 1.2, 0.45, 0.34, 0.22, 0, 0, 0);
+      drawPart(boxMesh, 4.5, 0.55, 3.5, 1.8, 1.1, 1.2, 0.45, 0.34, 0.22, 0, 0, 0);
+               }
+        let audioCtx = null;
+    let musicStep = 0;
+    let musicTimer = 0;
+
+    function unlockAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    window.addEventListener("pointerdown", unlockAudio, { passive: true });
+    window.addEventListener("keydown", unlockAudio);
+
+    function playNote(freq, dur, type, vol) {
+      if (!audioCtx || audioCtx.state !== "running") return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    function tickSoundtrack(dt) {
+      if (!audioCtx || audioCtx.state !== "running") return;
+      const tempo = godCutsceneTimer > 0 ? 0.14 : (mode === "play" ? 0.19 : 0.30);
+      musicTimer -= dt;
+      if (musicTimer > 0) return;
+      musicTimer = tempo;
+
+      const menuMelody = new Array(293.66, 349.23, 440.0, 523.25, 440.0, 392.0, 349.23, 329.63);
+      const battleLead = new Array(293.66, 349.23, 440.0, 466.16, 587.33, 523.25, 440.0, 392.0);
+      const battleBass = new Array(146.83, 146.83, 116.54, 116.54, 130.81, 130.81, 110.0, 110.0);
+      const auraChord = new Array(293.66, 440.0, 587.33, 698.46, 880.0, 698.46, 587.33, 440.0);
+
+      const idx = musicStep % 8;
+      if (godCutsceneTimer > 0) {
+        playNote(auraChord[idx], 0.34, "sawtooth", 0.055);
+        playNote(146.83, 0.32, "triangle", 0.06);
+      } else if (mode === "play") {
+        playNote(battleLead[idx], 0.16, "square", 0.032);
+        playNote(battleBass[idx], 0.18, "triangle", 0.055);
+      } else {
+        playNote(menuMelody[idx], 0.28, "triangle", 0.04);
+      }
+      musicStep++;
+    }
+
+    function updateGame(dt) {
+      attackCooldown = Math.max(0, attackCooldown - dt);
+      attackAnim = Math.max(0, attackAnim - dt * 4.5);
+      hurtFlash = Math.max(0, hurtFlash - dt);
+      shockwaveTimer = Math.max(0, shockwaveTimer - dt);
+
+      if (godCutsceneTimer > 0) {
+        godCutsceneTimer = Math.max(0, godCutsceneTimer - dt);
+        const progress = 1 - godCutsceneTimer / 2.6;
+        if (progress < 0.65) {
+          playerY = (progress / 0.65) * 3.1;
+          playerYaw += dt * 4.2;
+          cutsceneText.textContent = "АУРА ВСЕЛЕННОЙ";
+        } else {
+          playerY = ((1 - progress) / 0.35) * 3.1;
+          if (!godBlasted) {
+            godBlasted = true;
+            shockwaveTimer = 0.75;
+            cutsceneText.textContent = "РАЗНОС ВСЕХ!";
+            kills += goblins.length;
+            goblins = new Array();
+            killsBadge.textContent = "Гоблины: " + kills;
+          }
+        }
+        if (godCutsceneTimer <= 0) {
+          playerY = 0;
+          cutsceneBanner.style.display = "none";
+          gameHud.style.display = "flex";
+        }
+        return;
+      }
+
+      playerY = 0;
+
+      if (tarotBurstLeft > 0) {
+        tarotBurstTimer -= dt;
+        if (tarotBurstTimer <= 0) {
+          launchTarotCard();
+          tarotBurstLeft--;
+          tarotBurstTimer = 0.065;
+        }
+      }
+
+      let mx = joyX;
+      let my = joyY;
+      if (keys.KeyW || keys.ArrowUp) my -= 1;
+      if (keys.KeyS || keys.ArrowDown) my += 1;
+      if (keys.KeyA || keys.ArrowLeft) mx -= 1;
+      if (keys.KeyD || keys.ArrowRight) mx += 1;
+
+      const mLen = Math.hypot(mx, my);
+      if (mLen > 0.05) {
+        const nx = mx / Math.max(1, mLen);
+        const ny = my / Math.max(1, mLen);
+        const speed = 5.8;
+        playerX = Math.max(-ARENA_HALF + 0.8, Math.min(ARENA_HALF - 0.8, playerX + nx * speed * dt));
+        playerZ = Math.max(-ARENA_HALF + 0.8, Math.min(ARENA_HALF - 0.8, playerZ + ny * speed * dt));
+        playerYaw = Math.atan2(nx, ny);
+        playerWalkPhase += dt * 11;
+        playerMoving = Math.min(1, playerMoving + dt * 10);
+      } else {
+        playerMoving = Math.max(0, playerMoving - dt * 8);
+      }
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0 && goblins.length < 18) {
+        spawnGoblin();
+        spawnTimer = Math.max(0.85, 1.9 - kills * 0.025);
+      }
+
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx * dt;
+        p.z += p.vz * dt;
+        if (p.kind !== "tarot") {
+          p.spin += dt * 10;
+        }
+        p.life -= dt;
+        let hit = false;
+
+        for (let j = goblins.length - 1; j >= 0; j--) {
+          const g = goblins[j];
+          if (Math.hypot(g.x - p.x, g.z - p.z) < p.radius + 0.45) {
+            g.hp -= p.damage;
+            hit = true;
+            if (p.kind !== "tarot") {
+              addSuperCharge(22);
+            }
+            if (g.hp <= 0) {
+              goblins.splice(j, 1);
+              kills++;
+              killsBadge.textContent = "Гоблины: " + kills;
+            }
+            break;
+          }
+        }
+
+        if (hit || p.life <= 0 || Math.abs(p.x) > ARENA_HALF || Math.abs(p.z) > ARENA_HALF) {
+          projectiles.splice(i, 1);
+        }
+      }
+
+      for (let i = blackHoles.length - 1; i >= 0; i--) {
+        const bh = blackHoles[i];
+        bh.life -= dt;
+        bh.spin += dt * 6;
+        for (let j = goblins.length - 1; j >= 0; j--) {
+          const g = goblins[j];
+          const dx = bh.x - g.x;
+          const dz = bh.z - g.z;
+          const d = Math.hypot(dx, dz);
+          if (d < bh.radius) {
+            if (d > 0.15) {
+              g.x += (dx / d) * 4.4 * dt;
+              g.z += (dz / d) * 4.4 * dt;
+            }
+            g.hp -= bh.dps * dt;
+            addSuperCharge(16 * dt);
+            if (g.hp <= 0) {
+              goblins.splice(j, 1);
+              kills++;
+              killsBadge.textContent = "Гоблины: " + kills;
+            }
+          }
+        }
+        if (bh.life <= 0) {
+          blackHoles.splice(i, 1);
+        }
+      }
+
+      for (let i = tvTowers.length - 1; i >= 0; i--) {
+        const tv = tvTowers[i];
+        tv.life -= dt;
+        tv.pulse += dt * 2.2;
+        for (let j = goblins.length - 1; j >= 0; j--) {
+          const g = goblins[j];
+          const d = Math.hypot(g.x - tv.x, g.z - tv.z);
+          if (d < tv.radius) {
+            g.hp -= tv.dps * dt;
+            if (g.hp <= 0) {
+              goblins.splice(j, 1);
+              kills++;
+              killsBadge.textContent = "Гоблины: " + kills;
+            }
+          }
+        }
+        if (tv.life <= 0) {
+          tvTowers.splice(i, 1);
+        }
+      }
+
+      for (let i = goblins.length - 1; i >= 0; i--) {
+        const g = goblins[i];
+        const dxP = playerX - g.x;
+        const dzP = playerZ - g.z;
+        const distP = Math.hypot(dxP, dzP) || 1;
+
+        if (distP <= 4.2) {
+          g.state = "chase";
+        } else if (g.state === "chase" && distP > 6.5) {
+          g.state = "patrol";
+          const wp = pickPatrolPoint();
+          g.targetX = wp.x;
+          g.targetZ = wp.z;
+          g.stateTimer = 2.0 + Math.random() * 2.5;
+        }
+
+        if (g.state === "chase") {
+          g.yaw = Math.atan2(dxP, dzP);
+          if (distP > 0.72) {
+            g.x += (dxP / distP) * g.speed * dt;
+            g.z += (dzP / distP) * g.speed * dt;
+            g.walkPhase += dt * 9.5;
+            g.moving = Math.min(1, g.moving + dt * 9);
+          } else {
+            g.moving = Math.max(0, g.moving - dt * 8);
+            g.hitCooldown -= dt;
+            if (g.hitCooldown <= 0) {
+              g.hitCooldown = 0.85;
+              playerHp = Math.max(0, playerHp - 10);
+              hurtFlash = 0.18;
+              hpBadge.textContent = "HP: " + playerHp;
+              if (playerHp <= 0) {
+                mode = "gameover";
+                gameHud.style.display = "none";
+                finalScore.textContent = "Гоблины: " + kills;
+                gameOverBox.style.display = "flex";
+                break;
+              }
+            }
+          }
+        } else if (g.state === "idle") {
+          g.moving = Math.max(0, g.moving - dt * 8);
+          g.yaw += Math.sin(g.stateTimer * 2.0) * 0.65 * dt;
+          g.stateTimer -= dt;
+          if (g.stateTimer <= 0) {
+            const wp = pickPatrolPoint();
+            g.targetX = wp.x;
+            g.targetZ = wp.z;
+            g.state = "patrol";
+            g.stateTimer = 2.2 + Math.random() * 2.8;
+          }
+        } else {
+          const dxT = g.targetX - g.x;
+          const dzT = g.targetZ - g.z;
+          const distT = Math.hypot(dxT, dzT);
+          g.stateTimer -= dt;
+          if (distT < 0.55 || g.stateTimer <= 0) {
+            g.state = "idle";
+            g.stateTimer = 1.1 + Math.random() * 1.8;
+          } else {
+            const patrolSpeed = g.speed * 0.52;
+            g.yaw = Math.atan2(dxT, dzT);
+            g.x += (dxT / distT) * patrolSpeed * dt;
+            g.z += (dzT / distT) * patrolSpeed * dt;
+            g.walkPhase += dt * 5.8;
+            g.moving = Math.min(0.75, g.moving + dt * 7);
+          }
+        }
+      }
+    }
+
+    let lastFrame = 0;
+    function render(t) {
+      requestAnimationFrame(render);
+      if (!gl || !prog) return;
+
+      const time = t * 0.001;
+      const dt = Math.min(0.05, Math.max(0.001, lastFrame ? (t - lastFrame) * 0.001 : 0.016));
+      lastFrame = t;
+
+      tickSoundtrack(dt);
+
+      if (mode === "play") {
+        updateGame(dt);
+      }
+
+      gl.enable(gl.DEPTH_TEST);
+      if (godCutsceneTimer > 0) {
+        gl.clearColor(0.24, 0.16, 0.06, 1.0);
+      } else if (mode === "play") {
+        gl.clearColor(hurtFlash > 0 ? 0.34 : 0.12, 0.19, 0.28, 1.0);
+      } else {
+        gl.clearColor(0.08, 0.06, 0.15, 1.0);
+      }
+gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+const aspect = canvas.width / Math.max(1, canvas.height);
+gl.uniformMatrix4fv(uProj, false, new Float32Array(perspective(0.75, aspect, 0.1, 60)));
+gl.uniform3f(uLightDir, 0.5, 0.85, 0.65);
+if (mode === "play" || mode === "gameover") {
+if (godCutsceneTimer > 0) {
+const ang = (1 - godCutsceneTimer / 2.6) * Math.PI * 1.8;
+const camX = playerX + Math.sin(ang) * 5.2;
+const camZ = playerZ + Math.cos(ang) * 5.2;
+gl.uniformMatrix4fv(
+uView,
+false,
+new Float32Array(lookAt(camX, 2.3 + playerY * 0.7, camZ, playerX, 1.1 + playerY * 0.85, playerZ))
+);
+} else {
+gl.uniformMatrix4fv(
+uView,
+false,
+new Float32Array(lookAt(playerX, 9.8, playerZ + 7.8, playerX, 0.4, playerZ - 0.6))
+);
+}
+drawArena();
+if (shockwaveTimer > 0) {
+const waveSize = (1 - shockwaveTimer / 0.75) * 26 + 2;
+drawPart(cylMesh, 0, 0.12, 0, waveSize, 0.12, waveSize, 1.0, 0.86, 0.34, 0, playerX, playerZ);
+}
+if (godCutsceneTimer > 0) {
+const auraPulse = 1 + Math.sin(time * 18) * 0.12;
+drawPart(cylMesh, 0, 0.05, 0, 3.8 * auraPulse, 0.05, 3.8 * auraPulse, 1.0, 0.82, 0.25, time * 4, playerX, playerZ);
+drawPart(cylMesh, 0, 1.1 + playerY, 0, 1.55 * auraPulse, 2.5, 1.55 * auraPulse, 0.98, 0.84, 0.36, time * 5, playerX, playerZ);
+}
+for (let i = 0; i < blackHoles.length; i++) {
+const bh = blackHoles[i];
+const pulse = 1 + Math.sin(bh.spin * 2) * 0.08;
+drawPart(cylMesh, 0, 0.04, 0, bh.radius * 1.45 * pulse, 0.04, bh.radius * 1.45 * pulse, 0.42, 0.16, 0.72, bh.spin, bh.x, bh.z);
+drawPart(sphereMesh, 0, 0.32, 0, 1.05 * pulse, 0.55, 1.05 * pulse, 0.02, 0.01, 0.04, bh.spin, bh.x, bh.z);
+}
+for (let i = 0; i < tvTowers.length; i++) {
+drawTvTower(tvTowers[i]);
+}
+for (let i = 0; i < projectiles.length; i++) {
+const p = projectiles[i];
+if (p.kind === "hat") {
+drawPart(cylMesh, 0, 0.95, 0, 0.95, 0.06, 0.95, 0.12, 0.06, 0.20, p.spin, p.x, p.z);
+drawPart(coneMesh, 0, 1.24, 0, 0.48, 0.54, 0.48, 0.24, 0.10, 0.38, p.spin, p.x, p.z);
+} else if (p.kind === "tarot") {
+drawPart(boxMesh, 0, 1.08, 0, 0.26, 0.03, 0.40, 0.98, 0.82, 0.30, p.spin, p.x, p.z);
+drawPart(boxMesh, 0, 1.10, 0, 0.16, 0.02, 0.26, 0.38, 0.14, 0.62, p.spin, p.x, p.z);
+} else {
+drawPart(boxMesh, 0, 1.02, 0, 0.54, 0.22, 0.34, 0.05, 0.05, 0.06, p.spin, p.x, p.z);
+drawPart(boxMesh, -0.14, 0.84, 0, 0.22, 0.20, 0.30, 0.05, 0.05, 0.06, p.spin, p.x, p.z);
+drawPart(boxMesh, 0.14, 0.84, 0, 0.22, 0.20, 0.30, 0.05, 0.05, 0.06, p.spin, p.x, p.z);
+}
+}
+for (let i = 0; i < goblins.length; i++) {
+drawGoblin(goblins[i], time);
+}
+const pSwing = godCutsceneTimer > 0 ? 0.25 : Math.sin(playerWalkPhase) * playerMoving;
+const pBob = playerY + Math.abs(pSwing) * 0.045 + (1 - playerMoving) * Math.sin(time * 2.4) * 0.015;
+if (selectedId === "tatyana") drawTatyana(playerYaw, pBob, playerX, playerZ, pSwing, attackAnim);
+else if (selectedId === "shorts") drawShortsGrandpa(playerYaw, pBob, playerX, playerZ, pSwing, attackAnim);
+else drawUniverseGod(playerYaw, pBob, playerX, playerZ, pSwing, attackAnim);
+} else {
+gl.uniformMatrix4fv(uView, false, new Float32Array(lookAt(0, 1.25, 3.3, 0, 0.95, 0)));
+const rotY = yaw + (mode === "select" ? Math.sin(time * 0.6) * 0.18 : time * 0.4);
+const idleSwing = Math.sin(time * 2.4) * 0.18;
+const bob = Math.sin(time * 2.4) * 0.018;
+drawPart(cylMesh, 0, -0.04, 0, 1.9, 0.10, 1.9, 0.19, 0.15, 0.30, 0, 0, 0);
+drawPart(cylMesh, 0, 0.015, 0, 1.55, 0.02, 1.55, 0.42, 0.28, 0.66, 0, 0, 0);
+if (selectedId === "tatyana") drawTatyana(rotY, bob, 0, 0, idleSwing, 0);
+else if (selectedId === "shorts") drawShortsGrandpa(rotY, bob, 0, 0, idleSwing, 0);
+else drawUniverseGod(rotY, bob, 0, 0, idleSwing, 0);
+}
+}
+requestAnimationFrame(render);
+    </script>
+</body>
+</html>
